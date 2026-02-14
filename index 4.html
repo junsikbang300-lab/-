@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Love Builder Advanced</title>
+
+<style>
+body{
+font-family:Arial;
+background:linear-gradient(135deg,#ffe6f0,#fff);
+margin:0;padding:20px;
+animation:fadeIn 1s ease;
+}
+@keyframes fadeIn{
+from{opacity:0;transform:translateY(10px)}
+to{opacity:1;transform:none}
+}
+.container{max-width:520px;margin:auto;}
+.panel{display:none;}
+.panel.show{display:block;}
+button{
+width:100%;padding:12px;margin-top:10px;
+background:#ff4d6d;color:white;border:none;border-radius:8px;
+}
+input,textarea{
+width:100%;padding:10px;margin-top:8px;
+border-radius:6px;border:1px solid #ccc;
+}
+.gallery img{width:90px;margin:4px;border-radius:8px;}
+.result{
+background:white;padding:15px;margin-top:20px;border-radius:10px;
+animation:fadeIn 0.8s ease;
+}
+canvas{border-radius:10px;margin-top:10px;}
+</style>
+</head>
+
+<body>
+
+<audio id="bgm" loop>
+<source src="https://cdn.pixabay.com/audio/2022/03/15/audio_115b9bceef.mp3" type="audio/mpeg">
+</audio>
+
+<div class="container">
+
+<h2>💖 Love Builder Advanced</h2>
+
+<div class="panel show">
+<h3>STEP 1 — 커플 정보</h3>
+<input id="name" placeholder="상대 이름">
+<input type="date" id="date">
+<button onclick="next()">다음</button>
+</div>
+
+<div class="panel">
+<h3>STEP 2 — 메시지</h3>
+<input id="title" placeholder="제목">
+<textarea id="msg" placeholder="사랑 메시지"></textarea>
+<button onclick="next()">다음</button>
+</div>
+
+<div class="panel">
+<h3>STEP 3 — 사진</h3>
+<input type="file" id="photos" multiple accept="image/*">
+<div class="gallery" id="preview"></div>
+<button onclick="next()">다음</button>
+</div>
+
+<div class="panel">
+<h3>STEP 4 — 숨김 메시지</h3>
+<textarea id="secret"></textarea>
+<button onclick="next()">다음</button>
+</div>
+
+<div class="panel">
+<h3>STEP 5 — 생성</h3>
+<button onclick="generate()">페이지 만들기</button>
+</div>
+
+<div id="output"></div>
+
+</div>
+
+<script>
+let step=0;
+let panels=document.querySelectorAll(".panel");
+
+function next(){
+panels[step].classList.remove("show");
+step++;
+panels[step].classList.add("show");
+}
+
+document.getElementById("photos").onchange=e=>{
+let p=document.getElementById("preview");
+p.innerHTML="";
+[...e.target.files].forEach(f=>{
+let img=document.createElement("img");
+img.src=URL.createObjectURL(f);
+p.appendChild(img);
+});
+};
+
+function generate(){
+
+document.getElementById("bgm").play().catch(()=>{});
+
+let d=new Date(date.value);
+let now=new Date();
+let days=Math.floor((now-d)/(1000*60*60*24));
+
+let imgs="";
+document.querySelectorAll("#preview img").forEach(i=>{
+imgs+=`<img src="${i.src}">`;
+});
+
+output.innerHTML=`
+<div class="result">
+<h2>${title.value}</h2>
+<p>💑 ${name.value}와 함께 ${days}일</p>
+<p>${msg.value}</p>
+
+<div class="gallery">${imgs}</div>
+
+<h3>🎁 스크래치 메시지</h3>
+<canvas id="scratch" width="300" height="100"></canvas>
+<p id="hidden" style="display:none">💌 ${secret.value}</p>
+</div>
+`;
+
+initScratch();
+}
+
+function initScratch(){
+let c=document.getElementById("scratch");
+let ctx=c.getContext("2d");
+
+ctx.fillStyle="#999";
+ctx.fillRect(0,0,c.width,c.height);
+
+c.addEventListener("touchmove",scratch);
+c.addEventListener("mousemove",scratch);
+
+function scratch(e){
+let rect=c.getBoundingClientRect();
+let x=(e.touches?e.touches[0].clientX:e.clientX)-rect.left;
+let y=(e.touches?e.touches[0].clientY:e.clientY)-rect.top;
+
+ctx.globalCompositeOperation="destination-out";
+ctx.beginPath();
+ctx.arc(x,y,12,0,Math.PI*2);
+ctx.fill();
+
+checkReveal();
+}
+
+function checkReveal(){
+let pixels=ctx.getImageData(0,0,c.width,c.height).data;
+let cleared=0;
+for(let i=3;i<pixels.length;i+=4){
+if(pixels[i]===0) cleared++;
+}
+if(cleared>pixels.length/8){
+document.getElementById("hidden").style.display="block";
+}
+}
+}
+</script>
+
+</body>
+</html>
